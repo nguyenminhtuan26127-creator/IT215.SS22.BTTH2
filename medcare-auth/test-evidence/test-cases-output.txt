@@ -1,0 +1,64 @@
+====================================================================
+MEDCARE E-PRESCRIPTION - KỊCH BẢN KIỂM THỬ (TEST CASES)
+Ngày test: 2026-08-17 18:25:18
+====================================================================
+
+--- CHUẨN BỊ: Đăng ký 1 bác sĩ và 1 dược sĩ ---
+>> Đăng ký bác sĩ 'bs_lan' (role=doctor)
+{"message":"User 'bs_lan' (doctor) registered successfully"}
+
+>> Đăng ký dược sĩ 'ds_hoa' (role=pharmacist)
+{"message":"User 'ds_hoa' (pharmacist) registered successfully"}
+
+====================================================================
+TEST CASE 1: Bác sĩ đăng nhập -> lấy token -> tạo đơn thuốc thành công
+====================================================================
+>> Login bs_lan
+{"access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJic19sYW4iLCJyb2xlIjoiZG9jdG9yIiwiaWF0IjoxNzg2OTkxMTE5LCJleHAiOjE3ODY5OTIzMTl9.Nq-ZEM9qQMXCUH4o3DvsTGIhkGUAVRoWOHm86bUjIS0","token_type":"bearer","expires_in":1200,"role":"doctor"}
+
+>> Gọi POST /api/v1/prescriptions với token bác sĩ (kỳ vọng: 201 Created)
+{"id":1,"patient_name":"Nguyen Van A","medicine":"Paracetamol 500mg","dosage":"1 vien x 3 lan/ngay sau an","created_by":"bs_lan"}
+HTTP_STATUS: 201
+
+==> KẾT QUẢ: PASS nếu HTTP_STATUS = 201
+
+====================================================================
+TEST CASE 2: Dược sĩ đăng nhập -> tạo đơn thuốc bị từ chối (403)
+            -> nhưng xem đơn thuốc thành công (200)
+====================================================================
+>> Login ds_hoa
+{"access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkc19ob2EiLCJyb2xlIjoicGhhcm1hY2lzdCIsImlhdCI6MTc4Njk5MTExOSwiZXhwIjoxNzg2OTkyMzE5fQ.looH6QTjFTWWWV3ZFpihO3Wvz3WA2v7ifShveNhMBc4","token_type":"bearer","expires_in":1200,"role":"pharmacist"}
+
+>> Gọi POST /api/v1/prescriptions với token dược sĩ (kỳ vọng: 403 Forbidden)
+{"detail":"Không đủ quyền hạn để thực hiện thao tác này"}
+HTTP_STATUS: 403
+
+>> Gọi GET /api/v1/prescriptions/view với token dược sĩ (kỳ vọng: 200 OK)
+[{"id":1,"patient_name":"Nguyen Van A","medicine":"Paracetamol 500mg","dosage":"1 vien x 3 lan/ngay sau an","created_by":"bs_lan"}]
+HTTP_STATUS: 200
+
+==> KẾT QUẢ: PASS nếu lần 1 = 403 và lần 2 = 200
+
+====================================================================
+TEST CASE 3: Token bị sửa đổi 1 ký tự (giả mạo chữ ký) -> 401
+====================================================================
+>> Token gốc     : eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJic19sYW4iLCJyb2xlIjoiZG9jdG9yIiwiaWF0IjoxNzg2OTkxMTE5LCJleHAiOjE3ODY5OTIzMTl9.Nq-ZEM9qQMXCUH4o3DvsTGIhkGUAVRoWOHm86bUjIS0
+>> Token bị sửa  : eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJic19sYW4iLCJyb2xlIjoiZG9jdG9yIiwiaWF0IjoxNzg2OTkxMTE5LCJleHAiOjE3ODY5OTIzMTl9.Nq-ZEM9qQMXCUH4o3DvsTGIhkGUAVRoWOHm86bUjISX
+
+>> Gọi GET /api/v1/prescriptions/view với token đã bị sửa (kỳ vọng: 401 Unauthorized)
+{"detail":"Invalid token"}
+HTTP_STATUS: 401
+
+==> KẾT QUẢ: PASS nếu HTTP_STATUS = 401
+
+====================================================================
+BONUS: Không có token / login sai (kiểm tra thêm)
+====================================================================
+>> Login sai mật khẩu (kỳ vọng: 401)
+{"detail":"Thông tin đăng nhập không chính xác"}
+HTTP_STATUS: 401
+
+>> Gọi /view không kèm token (kỳ vọng: 401)
+{"detail":"Missing or invalid Authorization header"}
+HTTP_STATUS: 401
+
